@@ -1,0 +1,15 @@
+*
+!.gitignore
+!README.md
+!Source/
+!Source/*.cs
+!Source/ui.xaml
+!Source/build.ps1
+!Source/check-ui.ps1
+!Source/check-summary.ps1
+!Source/check-bili-subs.ps1
+!scripts/
+!scripts/release.ps1
+!.github/
+!.github/workflows/
+!.github/workflows/release.yml

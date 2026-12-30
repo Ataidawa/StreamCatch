@@ -1,0 +1,45 @@
+name: Release StreamCatch
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 3 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: portable-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check upstream stable release
+        id: upstream
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $engine=gh api repos/yt-dlp/yt-dlp/releases/latest --jq .tag_name
+          if($LASTEXITCODE -or $engine -notmatch '^\d{4}\.\d{2}\.\d{2}(\.\d+)?$'){throw 'Invalid release'}
+          $tag="v1.9-engine-$engine"
+          $exists=gh release list --limit 100 --json tagName --jq '.[].tagName'
+          if($LASTEXITCODE){throw 'Release lookup failed'}
+          "engine=$engine" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "publish=$($tag -notin $exists)" >> $env:GITHUB_OUTPUT
+      - if: steps.upstream.outputs.publish == 'True'
+        shell: pwsh
+        env:
+          ENGINE: ${{ steps.upstream.outputs.engine }}
+        run: ./scripts/release.ps1 -Engine $env:ENGINE
+      - if: steps.upstream.outputs.publish == 'True'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.upstream.outputs.tag }}
+          ENGINE: ${{ steps.upstream.outputs.engine }}
+        run: |
+          $zip="StreamCatch-v1.9-yt-dlp-$env:ENGINE-win-x64.zip"
+          gh release create $env:TAG $zip "$zip.sha256" --target $env:GITHUB_SHA --title "拾流 v1.9 · yt-dlp $env:ENGINE" --notes "Windows x64 文件夹便携版。解压后运行拾流.exe。"
