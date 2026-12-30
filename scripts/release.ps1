@@ -10,7 +10,7 @@ function Get-Asset([string]$Url,[string]$Name){
  if(!$network.IsBypassed([uri]$Url)){$route=@("--proxy",$network.GetProxy([uri]$Url).AbsoluteUri)}
  Write-Host "Downloading $Name"
  & curl.exe @route --fail --location --silent --show-error --connect-timeout 15 --max-time 240 --retry 2 --output $path $Url
- if($LASTEXITCODE){throw "Download failed: $Name"}
+ if($LASTEXITCODE){Invoke-WebRequest -Uri $Url -OutFile $path -TimeoutSec 120}
  return $path
 }
 $release="https://github.com/yt-dlp/yt-dlp/releases/download/$Engine"
@@ -56,5 +56,6 @@ foreach($test in 'check-summary.ps1','check-bili-subs.ps1'){
 $zip="$root/StreamCatch-v1.9-yt-dlp-$Engine-win-x64.zip"
 Compress-Archive $package $zip -Force
 (Get-FileHash $zip).Hash | Set-Content "$zip.sha256"
+
 
 
