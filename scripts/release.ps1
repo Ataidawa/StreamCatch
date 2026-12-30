@@ -1,4 +1,4 @@
-﻿param([Parameter(Mandatory)][ValidatePattern('^\d{4}\.\d{2}\.\d{2}(\.\d+)?$')][string]$Engine)
+﻿param([Parameter(Mandatory)][ValidatePattern('^\d{4}\.\d{2}\.\d{2}(\.\d+)?$')][string]$Engine,[string]$WebViewSdk)
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path "$PSScriptRoot/..").Path
 $work=Join-Path ([IO.Path]::GetTempPath()) ("StreamCatch-build-"+[guid]::NewGuid())
@@ -19,7 +19,10 @@ $sums=Get-Content (Get-Asset "$release/SHA2-256SUMS" 'SHA2-256SUMS')
 $sum=$sums | Where-Object {$_ -match '^([a-fA-F0-9]{64})\s+\*?yt-dlp\.exe$'}
 if(!$sum -or ($sum -split '\s+')[0] -ne (Get-FileHash $engineExe).Hash){throw 'yt-dlp checksum mismatch'}
 if((& $engineExe --version) -ne $Engine){throw 'Unexpected yt-dlp version'}
+if($WebViewSdk){Copy-Item -LiteralPath $WebViewSdk "$work/sdk.zip"}else{
 $null=Get-Asset "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.2903.40/microsoft.web.webview2.1.0.2903.40.nupkg" 'sdk.zip'
+}
+if((Get-FileHash "$work/sdk.zip").Hash -ne 'EF128016DD1E51C59178C827ED5B8AA3322C57AFA8675D930F8109505542AD74'){throw 'WebView2 SDK checksum mismatch'}
 Expand-Archive "$work/sdk.zip" "$root/Source/webview" -Force
 & "$root/Source/build.ps1"
 Set-Location $root
@@ -56,6 +59,7 @@ foreach($test in 'check-summary.ps1','check-bili-subs.ps1'){
 $zip="$root/StreamCatch-v1.9-yt-dlp-$Engine-win-x64.zip"
 Compress-Archive $package $zip -Force
 (Get-FileHash $zip).Hash | Set-Content "$zip.sha256"
+
 
 
 
